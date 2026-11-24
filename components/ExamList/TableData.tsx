@@ -1,8 +1,9 @@
 import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@heroui/table';
 import { Pagination } from '@heroui/pagination';
 import { RowItem } from './row-item';
-import { ExamInterface } from '@/types/exam';
-import { useState } from 'react';
+import { useExamUploadStatuses } from '@/hooks/useExamUploadStatuses.hook';
+import { ExamListItem } from '@/types/exam';
+import { useMemo, useState } from 'react';
 import { addToast } from '@heroui/toast';
 import { MdCheck, MdError } from 'react-icons/md';
 import { useDeleteExamMutation } from '@/hooks/useDeleteExamMutation.hook';
@@ -13,7 +14,7 @@ interface Props {
   page: number;
   setPage: (page: number) => void;
   totalPages: number;
-  data: ExamInterface[];
+  data: ExamListItem[];
 }
 
 interface ColumnsProps {
@@ -30,12 +31,14 @@ const columns: ColumnsProps[] = [
   { name: 'Nome do animal', uid: 'pet_name' },
   { name: 'Proprietário', uid: 'owner' },
   { name: 'Veterinário', uid: 'vet' },
+  { name: 'Envio SimplesVet', uid: 'upload_status' },
   { name: 'Ações', uid: 'actions', alignment: 'center' },
 ];
 
 export function ExamTableData({ page, setPage, totalPages, data }: Props) {
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState('');
   const queryClient = useQueryClient();
+  const uploadStatuses = useExamUploadStatuses(data.map((exam) => exam.id));
 
   const onDeleteSuccess = () => {
     queryClient.invalidateQueries({ queryKey: ['exams'] });
@@ -58,6 +61,19 @@ export function ExamTableData({ page, setPage, totalPages, data }: Props) {
     onSuccess: onDeleteSuccess,
     onError: onDeleteError,
   });
+
+  // A coleção da tabela reutiliza linhas pela identidade dos itens. Inclua o
+  // estado assíncrono nos próprios itens para invalidar as células em cache.
+  const rows = useMemo(() => {
+    const statuses = new Map(uploadStatuses.data?.envios.map((entry) => [entry.chave, entry.status]));
+    return data.map((exam) => ({
+      ...exam,
+      uploadStatus: statuses.get(`petlab-exame-${exam.id}`),
+      uploadStatusLoading: uploadStatuses.isPending,
+      uploadStatusError: uploadStatuses.isError,
+      isPendingDelete: isPending,
+    }));
+  }, [data, uploadStatuses.data, uploadStatuses.isPending, uploadStatuses.isError, isPending]);
 
   return (
     <>
@@ -88,16 +104,19 @@ export function ExamTableData({ page, setPage, totalPages, data }: Props) {
             </TableColumn>
           )}
         </TableHeader>
-        <TableBody items={data}>
+        <TableBody items={rows}>
           {(item) => (
             <TableRow key={item.id}>
               {(columnKey) => (
                 <TableCell className='p-4'>
                   <RowItem
                     exam={item}
+                    uploadStatus={item.uploadStatus}
+                    uploadStatusLoading={item.uploadStatusLoading}
+                    uploadStatusError={item.uploadStatusError}
                     columnKey={columnKey}
                     handleDelete={(examId) => setShowDeleteConfirmation(examId)}
-                    isPendingDelete={isPending}
+                    isPendingDelete={item.isPendingDelete}
                   />
                 </TableCell>
               )}

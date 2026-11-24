@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createClient } from '@/utils/supabase/client';
-import { ExamInterface } from '@/types/exam';
+import { ExamListItem } from '@/types/exam';
 import { ExamType } from '@/types/exam_types';
 
 export interface ExamsRequest {
@@ -13,7 +13,7 @@ export interface ExamsRequest {
   pet?: string;
 }
 
-async function getExams(props: ExamsRequest): Promise<{ data: ExamInterface[]; count: number }> {
+async function getExams(props: ExamsRequest): Promise<{ data: ExamListItem[]; count: number }> {
   const supabase = createClient();
   const { limit, currentPage, type, startDate, endDate, owner, pet } = props;
 
@@ -23,13 +23,12 @@ async function getExams(props: ExamsRequest): Promise<{ data: ExamInterface[]; c
     .from('exam')
     .select(
       `
-      *,
-      vet:vet(*),
+      id, date, exam_type,
+      vet:vet(name),
       pet:pet(
-        *,
-        owner:owner(name, id)
-      ),
-      exam_values(*, exam_reference_values(*))
+        name, specie, breed, external_id,
+        owner:owner(name)
+      )
     `,
       { count: 'estimated' },
     )
@@ -69,7 +68,7 @@ async function getExams(props: ExamsRequest): Promise<{ data: ExamInterface[]; c
     .order('date', { ascending: false })
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
-    .overrideTypes<ExamInterface[]>();
+    .overrideTypes<ExamListItem[]>();
 
   if (error) {
     throw error;

@@ -1,5 +1,6 @@
 import { generatePdf } from '@/services/generatePdf';
-import { ExamInterface } from '@/types/exam';
+import { ExamUploadStatus } from '@/types/exam-upload-status';
+import { ExamListItem } from '@/types/exam';
 import { ExamType } from '@/types/exam_types';
 import { Spinner } from '@heroui/spinner';
 import { addToast } from '@heroui/toast';
@@ -12,13 +13,16 @@ import { MdCheck, MdError } from 'react-icons/md';
 import { UploadExamButton } from './upload-exam-button';
 
 interface Props {
-  exam: ExamInterface;
+  exam: ExamListItem;
+  uploadStatus?: ExamUploadStatus;
+  uploadStatusLoading?: boolean;
+  uploadStatusError?: boolean;
   columnKey: Key;
   handleDelete: (examId: string) => void;
   isPendingDelete?: boolean;
 }
 
-export function RowItem({ exam, columnKey, handleDelete, isPendingDelete }: Props) {
+export function RowItem({ exam, columnKey, handleDelete, isPendingDelete, uploadStatus, uploadStatusLoading, uploadStatusError }: Props) {
   const router = useRouter();
   const handleGeneratePdf = async () => {
     try {
@@ -43,6 +47,12 @@ export function RowItem({ exam, columnKey, handleDelete, isPendingDelete }: Prop
   };
 
   switch (columnKey) {
+    case 'upload_status': {
+      const labels = { processando: 'Em processamento', enviando: 'Em processamento', concluido: 'Enviado', falha: 'Falha no envio', incerto: 'A verificar' };
+      return <span className={`text-sm ${!uploadStatusError && uploadStatus === 'concluido' ? 'text-success-600' : 'text-default-500'}`}>
+        {uploadStatusError ? 'Status indisponível' : uploadStatusLoading ? 'Consultando…' : uploadStatus ? labels[uploadStatus] : 'Sem registro de envio'}
+      </span>;
+    }
     case 'exam_type':
       return (
         <div className='flex items-center justify-start gap-2'>

@@ -16,6 +16,13 @@ export interface ExamInterface {
   obs: string;
 }
 
+export type ExamListItem = Pick<ExamInterface, 'id' | 'date' | 'exam_type'> & {
+  vet: Pick<VetType, 'name'>;
+  pet: Pick<PetType, 'name' | 'specie' | 'breed' | 'external_id'> & {
+    owner: { name: string };
+  };
+};
+
 export interface ExamValues {
   exam_reference_id: number;
   value: string;

@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Button } from '@heroui/button';
 import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@heroui/modal';
@@ -7,13 +8,14 @@ import { Tooltip } from '@heroui/tooltip';
 import { addToast } from '@heroui/toast';
 import { Spinner } from '@heroui/spinner';
 import { AiOutlineCloudUpload } from 'react-icons/ai';
-import { ExamInterface } from '@/types/exam';
+import { ExamListItem } from '@/types/exam';
 import { ExamTypeMap } from '@/types/exam_types';
 
-export function UploadExamButton({ exam }: { exam: ExamInterface }) {
+export function UploadExamButton({ exam }: { exam: ExamListItem }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const inFlight = useRef(false);
+  const queryClient = useQueryClient();
 
   async function handleUpload() {
     if (inFlight.current) return;
@@ -38,6 +40,7 @@ export function UploadExamButton({ exam }: { exam: ExamInterface }) {
         color: 'danger',
       });
     } finally {
+      void queryClient.invalidateQueries({ queryKey: ['exam-upload-statuses'] });
       inFlight.current = false;
       setIsPending(false);
     }

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { renderToBuffer } from '@react-pdf/renderer';
 import { DateTime } from 'luxon';
 import { ExamUploadTimings } from './examUploadTimings';
+import { simplesvetExamTypes } from './simplesvetExamType';
 import { ExamInterface } from '@/types/exam';
 import { buildExamPdfData, createExamPdfDocument, getExamPdfFilename } from './examPdf';
 
@@ -55,7 +56,7 @@ export async function uploadExam(
       getExamPdfFilename(exam),
     );
     form.append('codigoAnimal', animalCode);
-    form.append('tipoExame', exam.exam_type);
+    form.append('tipoExame', simplesvetExamTypes[exam.exam_type]);
     form.append('laboratorio', 'Petlab');
     form.append('dataExame', examDate);
 
